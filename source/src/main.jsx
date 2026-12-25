@@ -1,0 +1,6 @@
+import { createRoot } from 'react-dom/client';
+import '@fontsource/barlow/latin-400.css'; import '@fontsource/barlow/latin-500.css'; import '@fontsource/barlow/latin-600.css'; import '@fontsource/barlow-condensed/latin-600.css';
+import './styles.css';
+import App from './App.jsx';
+createRoot(document.getElementById('app')).render(<App />);
+if ('serviceWorker' in navigator && !window.claude && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
