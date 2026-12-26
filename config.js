@@ -3,5 +3,5 @@
 // Tant que les deux valeurs sont vides, l'application s'ouvre en mode essai.
 window.DT_CONFIG = {
   url: 'https://vrjvvfhkiuirhoilgefa.supabase.co',
-  cle: 'sb_publishable_jwyHUiGB3PKnaE8HLLAQCW_9tB6W3pq',
+  cle: 'sb_publishable_jwyHUiGB3PKnaE8HllAQCw_9tB6W3Pq',
 };
