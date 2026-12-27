@@ -40,16 +40,16 @@ function Reliee() {
   const sortir = async () => { try { localStorage.removeItem(CACHE); } catch { /* rien */ } await sb.auth.signOut({ scope: 'local' }); };
   const store = useMemo(() => moi?.actif && magasinBase(sb, moi.role), [sb, moi]);
   if (rec) return <Connexion sb={sb} recuperation onFini={() => sRec(false)} />;
-  if (ses === undefined) return <Porte><p>Ouverture…</p></Porte>;
+  if (ses === undefined) return <Porte><p className="attente">Ouverture…</p></Porte>;
   if (!ses) return <Connexion sb={sb} key="c" />;
   if (err) return <Porte><h1>Impossible d’ouvrir</h1><p>{err}</p><div className="actions"><Btn g="plein" onClick={() => sEssai((x) => x + 1)}>Réessayer</Btn><Btn onClick={sortir}>Se déconnecter</Btn></div></Porte>;
-  if (!moi) return <Porte><p>Ouverture…</p></Porte>;
+  if (!moi) return <Porte><p className="attente">Ouverture…</p></Porte>;
   if (!moi.actif) return <Porte><h1>Compte en attente</h1><p>Votre compte existe. L’administrateur doit maintenant activer votre accès.</p><div className="actions"><Btn g="plein" onClick={() => sEssai((x) => x + 1)}>Vérifier</Btn><Btn onClick={sortir}>Se déconnecter</Btn></div></Porte>;
   return <Logiciel key={moi.id + moi.role} store={store} role={moi.role} moi={moi} sortir={sortir} changerMdp={async (password) => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; }} />;
 }
 
 function Logiciel({ store, role, moi, voir, sortir, changerMdp }) {
-  const [d, sd] = useState(null), [panne, sPanne] = useState(null), [hors, sHors] = useState(null), [page, sPage] = useState(() => location.hash.slice(1) || 'tableau'), [menu, sMenu] = useState(false);
+  const [d, sd] = useState(null), [panne, sPanne] = useState(null), [hors, sHors] = useState(null), [page, sPage] = useState(() => location.hash.slice(1) || 'tableau'), [menu, sMenu] = useState(false), [ajout, sAjout] = useState(false), [tourne, sTourne] = useState(false);
   const [formes, sFormes] = useState([]), [fiche, sFiche] = useState(null), [conf1, sConf] = useState(null), [avis, sAvis] = useState([]), [doc, sDoc] = useState(null), cle = useRef(0), tour = useRef(0);
   const peut = useMemo(() => ({ // finances = voir l'argent (tous les rôles) ; compta = le saisir
     admin: role === 'admin', exploit: role === 'admin' || role === 'gestionnaire', finances: true, compta: role === 'admin' || role === 'comptable' }), [role]);
@@ -79,20 +79,22 @@ function Logiciel({ store, role, moi, voir, sortir, changerMdp }) {
   };
   const vis = PAGES.filter((p) => !p[3] || peut[p[3]]), P = vis.find((p) => p[0] === page) || vis[0], Corps = P[2];
   if (panne && !d) return <Porte><h1>Impossible de charger</h1><p>{panne}</p><div className="actions"><Btn g="plein" onClick={charger}>Réessayer</Btn>{sortir && <Btn onClick={sortir}>Se déconnecter</Btn>}</div></Porte>;
-  if (!c) return <Porte><p>Chargement des données…</p></Porte>;
+  if (!c) return <Porte><p className="attente">Chargement des données…</p></Porte>;
   return <Ctx.Provider value={app}>
     <div className={'cadre-app' + (menu ? ' ouvert' : '')}>
       <aside><p className="marque">{ent.logo && <img src={ent.logo} alt="" />}<span>{ent.nom}<small>{ent.activite}</small></span></p>
-        <nav aria-label="Menu principal">{vis.map(([k, t]) => <a key={k} href={'#' + k} aria-current={k === P[0] ? 'page' : undefined} onClick={() => sMenu(false)}><Icone n={k} />{t}</a>)}</nav>
+        <nav aria-label="Menu principal"><i className="curseur" style={{ transform: `translateY(${vis.indexOf(P) * 46}px)` }} />{vis.map(([k, t]) => <a key={k} href={'#' + k} aria-current={k === P[0] ? 'page' : undefined} onClick={() => sMenu(false)}><Icone n={k} />{t}</a>)}</nav>
         <div className="qui">{voir ? <label>Voir comme<select value={role} onChange={(e) => voir(e.target.value)}>{Object.entries(ROLES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label> : <><span><b>{moi.nom}</b><small>{ROLES[role]}</small></span><button type="button" className="rond" aria-label="Se déconnecter" title="Se déconnecter" onClick={sortir}><Icone n="sortie" /></button></>}</div></aside>
       <div className="fond" onClick={() => sMenu(false)} />
-      <div className="barre"><button type="button" className="rond" aria-label="Ouvrir le menu" aria-expanded={menu} onClick={() => sMenu(!menu)}><Icone n="menu" /></button><b>{P[1]}</b><span className="pousse" />{!store.essai && <button type="button" className="rond" aria-label="Actualiser" onClick={charger}><Icone n="recharge" /></button>}</div>
-      <main>{store.essai && <p className="bandeau">Mode essai : données inventées, gardées sur cet appareil seulement. <a href="#parametres">Vider ou remettre les exemples</a></p>}{hors && <p className="bandeau alerte">Pas de connexion. Données du {new Date(hors).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}, en lecture seule.</p>}<Corps key={P[0]} /></main>
+      <div className="barre"><button type="button" className="rond" aria-label="Ouvrir le menu" aria-expanded={menu} onClick={() => sMenu(!menu)}><Icone n="menu" /></button><b>{P[1]}</b><span className="pousse" />{!store.essai && <button type="button" className="rond" aria-label="Actualiser" onClick={async () => { sTourne(true); await charger(); setTimeout(() => sTourne(false), 500); }}><span className={tourne ? 'tourne' : ''}><Icone n="recharge" /></span></button>}</div>
+      <main>{store.essai && <p className="bandeau">Mode essai : données inventées, gardées sur cet appareil seulement. <a href="#parametres">Vider ou remettre les exemples</a></p>}{hors && <p className="bandeau alerte">Pas de connexion. Données du {new Date(hors).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}, en lecture seule.</p>}<div className="page" key={P[0]}><Corps /></div></main>
+      <nav className="bas" aria-label="Accès rapide">{[['tableau', 'Accueil'], ['missions', 'Missions'], null, ['recettes', 'Recettes'], ['depenses', 'Dépenses']].map((x) => (x ? <a key={x[0]} href={'#' + x[0]} aria-current={x[0] === P[0] ? 'page' : undefined}><Icone n={x[0]} t={23} />{x[1]}</a> : <button key="+" type="button" aria-label="Ajouter" onClick={() => sAjout(true)}><Icone n="plus" t={27} /></button>))}</nav>
     </div>
+    {ajout && <Fenetre doux titre="Ajouter" onFermer={() => sAjout(false)}><div className="tuiles">{[['missions', 'Mission', 'missions', 'exploit'], ['paiements', 'Paiement reçu', 'recettes', 'compta'], ['depenses', 'Dépense', 'depenses', 'compta'], ['mouvements_chauffeur', 'Argent remis ou paie', 'compte', 'compta'], ['clients', 'Client', 'clients', 'exploit'], ['camions', 'Camion', 'camions', 'exploit'], ['chauffeurs', 'Chauffeur', 'chauffeurs', 'exploit']].filter((x) => peut[x[3]]).map(([f, t, i]) => <button key={f} type="button" onClick={() => { sAjout(false); app.ouvrirForm(f); }}><Icone n={i} t={24} />{t}</button>)}</div></Fenetre>}
     {fiche && <Fiche key={fiche.type + fiche.id} {...fiche} onFermer={() => sFiche(null)} />}
     {formes.map((f) => <Formulaire key={f.cle} {...f} onFermer={() => sFormes((l) => l.filter((x) => x.cle !== f.cle))} />)}
-    {doc && <Fenetre titre={doc.pdf ? 'Document prêt' : 'Fichier prêt'} onFermer={() => sDoc(null)}><p className="nomdoc">{doc.nom}</p><div className="actions"><button type="button" data-auto className="btn plein" onClick={async () => { try { await documents.remettre(doc); sDoc(null); } catch (e) { avertir(e.message, true); } }}>{documents.peutImprimer() || window.claude ? 'Télécharger' : 'Enregistrer ou partager'}</button>{doc.pdf && documents.peutImprimer() && <Btn onClick={() => documents.imprimer(doc)}>Imprimer</Btn>}</div></Fenetre>}
+    {doc && <Fenetre doux titre={doc.pdf ? 'Document prêt' : 'Fichier prêt'} onFermer={() => sDoc(null)}><p className="nomdoc">{doc.nom}</p><div className="actions"><button type="button" data-auto className="btn plein" onClick={async () => { try { await documents.remettre(doc); sDoc(null); } catch (e) { avertir(e.message, true); } }}>{documents.peutImprimer() || window.claude ? 'Télécharger' : 'Enregistrer ou partager'}</button>{doc.pdf && documents.peutImprimer() && <Btn onClick={() => documents.imprimer(doc)}>Imprimer</Btn>}</div></Fenetre>}
     {conf1 && <Fenetre titre={conf1.titre} onFermer={() => sConf(null)} pied={<><button type="button" className="btn" data-auto onClick={() => sConf(null)}>Retour</button><Btn g={conf1.danger ? 'danger plein' : 'plein'} onClick={() => { const f = conf1.faire; sConf(null); f(); }}>{conf1.oui}</Btn></>}><p>{conf1.texte}</p></Fenetre>}
-    <div className="avis" role="status" aria-live="polite">{avis.map((a) => <p key={a.id} className={a.grave ? 'grave' : ''}>{a.t}</p>)}</div>
+    <div className="avis" role="status" aria-live="polite">{avis.map((a) => <p key={a.id} className={a.grave ? 'grave' : ''}><Icone n={a.grave ? 'non' : 'ok'} />{a.t}</p>)}</div>
   </Ctx.Provider>;
 }

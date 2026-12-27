@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { messageErreur } from '../lib/donnees.js';
 import { Champ } from '../ui/ui.jsx';
+import { Scene } from '../ui/route.jsx';
 
-export const Porte = ({ children }) => <main className="porte"><div><p className="marque">D.T TRANSPORT<small>Transport - Logistique</small></p>{children}</div></main>;
+export const Porte = ({ children }) => <main className="porte"><Scene roule /><div className="carte-porte"><p className="marque">D.T TRANSPORT<small>Transport - Logistique</small></p>{children}</div></main>;
 const T = { entrer: ['Connexion', 'Se connecter'], creer: ['Créer un compte', 'Créer mon compte'], oubli: ['Mot de passe oublié', 'Recevoir le lien'], nouveau: ['Nouveau mot de passe', 'Enregistrer'] };
 export function Connexion({ sb, recuperation, onFini }) {
   const [mode, sMode] = useState(recuperation ? 'nouveau' : 'entrer'), [f, sf] = useState({ nom: '', email: '', mdp: '' }), [e, se] = useState(''), [info, sInfo] = useState(''), [occ, sOcc] = useState(false);

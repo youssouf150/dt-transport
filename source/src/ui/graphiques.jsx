@@ -25,12 +25,12 @@ export const Legende = ({ l }) => <ul className="legende">{l.map(([c, t]) => <li
 export function Evolution({ donnees }) {
   const S = [['acquis', 'rec', 'Recettes'], ['charges', 'dep', 'Charges']];
   return <><Legende l={S.map(([, c, t]) => [c, t])} /><Cadre titre="Recettes acquises et charges, mois par mois" donnees={donnees} vals={donnees.flatMap((d) => [d.acquis, d.charges])} bulle={(d) => S.map(([k, c, t]) => <span key={k}><i className={c} />{t} <em>{fcfa(d[k])}</em></span>)}>
-    {({ x, y, i }) => S.map(([k, c]) => <g key={k} className={c}><polyline points={donnees.map((d, j) => `${x(j)},${y(d[k])}`).join(' ')} />{donnees.map((d, j) => (j === i || j === donnees.length - 1) && <circle key={j} cx={x(j)} cy={y(d[k])} r="4.5" />)}</g>)}</Cadre></>;
+    {({ x, y, i }) => S.map(([k, c]) => <g key={k} className={c}>{c === 'rec' && <path className="aire" d={`M${x(0)},${y(0)}L${donnees.map((d, j) => `${x(j)},${y(d[k])}`).join('L')}L${x(donnees.length - 1)},${y(0)}Z`} />}<polyline pathLength="1" points={donnees.map((d, j) => `${x(j)},${y(d[k])}`).join(' ')} />{donnees.map((d, j) => (j === i || j === donnees.length - 1) && <circle key={j} cx={x(j)} cy={y(d[k])} r="4.5" />)}</g>)}</Cadre></>;
 }
 export function Benefices({ donnees }) {
   return <Cadre titre="Bénéfice net, mois par mois" donnees={donnees} vals={donnees.map((d) => d.net)} bulle={(d) => <span>{d.net < 0 ? 'Perte' : 'Bénéfice'} <em>{fcfa(d.net)}</em></span>}>
     {({ x, y, pas, i }) => donnees.map((d, j) => { const l = Math.min(26, pas * 0.62), h = Math.abs(y(d.net) - y(0)), r = Math.min(4, h), a = x(j) - l / 2, z = y(0), s = d.net < 0 ? 1 : -1; if (h < 0.5) return null;
-      return <path key={d.mois} className={(d.net < 0 ? 'moins' : 'rec') + (i != null && i !== j ? ' pale' : '')} d={`M${a},${z}V${z + s * (h - r)}Q${a},${z + s * h} ${a + r},${z + s * h}H${a + l - r}Q${a + l},${z + s * h} ${a + l},${z + s * (h - r)}V${z}Z`} />; })}</Cadre>;
+      return <path key={d.mois} style={{ transformOrigin: `0 ${z}px` }} className={(d.net < 0 ? 'moins' : 'rec') + (i != null && i !== j ? ' pale' : '')} d={`M${a},${z}V${z + s * (h - r)}Q${a},${z + s * h} ${a + r},${z + s * h}H${a + l - r}Q${a + l},${z + s * h} ${a + l},${z + s * (h - r)}V${z}Z`} />; })}</Cadre>;
 }
 /** Barres horizontales : recettes au-dessus, dépenses en dessous, bénéfice écrit à droite. */
 export function Comparaison({ lignes, onClic }) {

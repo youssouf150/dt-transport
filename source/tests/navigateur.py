@@ -23,14 +23,14 @@ with sync_playwright() as p:
     champ(a,'Lieu de').fill('Dakar'); champ(a,'Destination').fill('Bamako'); champ(a,'Nature').fill('Riz'); champ(a,'Montant').press_sequentially('2500000'); a.screenshot(path=V+'form.png'); btn(a,'Enregistrer').click(); expect(a.get_by_role('dialog')).to_have_count(0)
     a.get_by_role('row').nth(1).click(); btn(a,'Démarrer').click(); expect(a.get_by_role('dialog').get_by_text('En cours').first).to_be_visible(); btn(a,'Paiement').click(); champ(a,'Montant').press_sequentially('9000000'); btn(a,'Enregistrer').click(); expect(a.get_by_text('Dépasse le reste')).to_be_visible(); btn(a,'Tout le reste').click(); btn(a,'Enregistrer').click(); expect(a.get_by_role('dialog').get_by_text('Payé',exact=True)).to_be_visible()
     # la comptable ajoute une dépense avec photo
-    g.goto('http://localhost:8101/#depenses'); btn(g,'Nouvelle dépense').click(); champ(g,'Montant').press_sequentially('700000'); champ(g,'Catégorie').select_option('Carburant'); champ(g,'Mission').select_option(index=1); g.locator('input[type=file]').set_input_files('public/icone-512.png'); g.wait_for_selector('.vignette'); btn(g,'Enregistrer').click(); expect(g.get_by_text('Dépense enregistrée')).to_be_visible(); g.get_by_role('row').nth(1).click(); expect(g.locator('img.justif')).to_be_visible()
+    g.goto('http://localhost:8101/#depenses'); btn(g,'Nouvelle dépense').click(); champ(g,'Montant').press_sequentially('700000'); btn(g,'Carburant').click(); champ(g,'Mission').select_option(index=1); g.locator('input[type=file]').set_input_files('public/icone-512.png'); g.wait_for_selector('.vignette'); btn(g,'Enregistrer').click(); expect(g.get_by_text('Dépense enregistrée')).to_be_visible(); g.get_by_role('row').nth(1).click(); expect(g.locator('img.justif')).to_be_visible()
     btn(a,'Argent de route').click(); champ(a,'Montant').press_sequentially('100000'); btn(a,'Enregistrer').click(); expect(a.get_by_role('dialog')).to_have_count(1); btn(a,'Clôturer').click(); btn(a,'Clôturer la mission').click(); expect(a.get_by_role('dialog').get_by_text('Terminé')).to_be_visible(); expect(a.get_by_role('dialog').get_by_text('1 700 000',exact=False)).to_be_visible(); a.screenshot(path=V+'mission.png')
     # l'autre compte est rattrapé : réseau coupé = lecture seule
     a.keyboard.press('Escape'); a.goto('http://localhost:8101/#tableau'); a.wait_for_timeout(300); a.screenshot(path=V+'base.png'); a.context.route('**/rest/v1/**',lambda r:r.abort()); a.evaluate("dispatchEvent(new Event('online'))"); expect(a.get_by_text('en lecture seule')).to_be_visible(timeout=20000); a.context.unroute('**/rest/v1/**')
     a.goto('http://localhost:8101/#historique'); a.reload(); expect(a.locator('.journal li').first).to_be_visible(); a.screenshot(path=V+'historique.png')
     n_reseau=[e for e in errs if 'ERR_FAILED' not in e and 'Failed to load' not in e]; print('ERREURS base',n_reseau); errs.clear()
     # mode essai : captures et documents
-    e=page('http://localhost:8102/'); e.wait_for_timeout(500); e.screenshot(path=V+'accueil.png',full_page=True)
+    e=page('http://localhost:8102/'); e.wait_for_timeout(1500); e.screenshot(path=V+'accueil.png',full_page=True)
     def doc(q,n): q.get_by_role('dialog',name=re.compile('prêt')).wait_for(); 
     def tele(q,nom):
         with q.expect_download() as x: btn(q,'Télécharger').click()
@@ -40,11 +40,11 @@ with sync_playwright() as p:
     e.goto('http://localhost:8102/#recettes'); e.get_by_role('row').nth(1).click(); btn(e,'Reçu de paiement').click(); tele(e,'recu.pdf'); e.keyboard.press('Escape')
     e.goto('http://localhost:8102/#rapports'); btn(e,'Année').click(); btn(e,'PDF').first.click(); tele(e,'financier.pdf'); e.screenshot(path=V+'rapports.png',full_page=True); btn(e,'Par camion').click(); btn(e,'Excel').first.click(); tele(e,'camions.xlsx')
     e.goto('http://localhost:8102/#chauffeurs'); e.get_by_label('Voir comme').select_option('gestionnaire'); e.goto('http://localhost:8102/#depenses'); assert btn(e,'Nouvelle dépense').count()==0; e.get_by_role('row').nth(1).click(); assert btn(e,'Modifier').count()==0; e.keyboard.press('Escape'); e.goto('http://localhost:8102/#tableau'); e.screenshot(path=V+'gestionnaire.png')
-    n=page('http://localhost:8102/',color_scheme='dark'); n.wait_for_timeout(400); n.screenshot(path=V+'nuit.png')
+    n=page('http://localhost:8102/',color_scheme='dark'); n.wait_for_timeout(1400); n.screenshot(path=V+'nuit.png')
     m=page('http://localhost:8102/',390,844,has_touch=True,is_mobile=True)
     for k in ['tableau','missions','camions','chauffeurs','clients','recettes','depenses','rapports','utilisateurs','historique','parametres']:
-        m.goto('http://localhost:8102/#'+k); m.wait_for_timeout(250); w=m.evaluate('document.documentElement.scrollWidth'); 
+        m.goto('http://localhost:8102/#'+k); m.wait_for_timeout(1000 if k=='tableau' else 400); w=m.evaluate('document.documentElement.scrollWidth'); 
         if w>390: print('DÉBORDE',k,w)
-        m.screenshot(path=V+f'm-{k}.png',full_page=k=='tableau')
-    m.get_by_role('button',name='Ouvrir le menu').click(); m.wait_for_timeout(300); m.screenshot(path=V+'m-menu.png'); m.get_by_role('link',name='Missions').click(); btn(m,'Nouvelle mission').click(); m.wait_for_timeout(200); m.screenshot(path=V+'m-form.png'); m.keyboard.press('Escape'); m.locator('.cartes li>button').nth(1).click(); m.wait_for_timeout(200); m.screenshot(path=V+'m-fiche.png')
+        m.screenshot(path=V+f'm-{k}.png')
+    m.goto('http://localhost:8102/#tableau'); m.wait_for_timeout(900); m.screenshot(path=V+'m-haut.png'); btn(m,'Ajouter').click(); m.wait_for_timeout(400); m.screenshot(path=V+'m-ajout.png'); btn(m,'Dépense').last.click(); m.wait_for_timeout(500); m.screenshot(path=V+'m-depense.png'); m.keyboard.press('Escape'); m.wait_for_timeout(300); m.get_by_role('button',name='Ouvrir le menu').click(); m.wait_for_timeout(300); m.screenshot(path=V+'m-menu.png'); m.locator('aside').get_by_role('link',name='Missions').click(); btn(m,'Nouvelle mission').click(); m.wait_for_timeout(200); m.screenshot(path=V+'m-form.png'); m.keyboard.press('Escape'); m.locator('.cartes li>button').nth(1).click(); m.wait_for_timeout(1200); m.screenshot(path=V+'m-fiche.png')
     print('ERREURS essai',errs); b.close(); print('PARCOURS OK')
